@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
+import { readJson } from '../utils/http'
 
 const ISSUE_PAGE_SIZE = 24
 
@@ -9,11 +10,6 @@ function getIssueTitle(issue, volume) {
     || `${volume.name || 'Series'}${issue.issue_number ? ` #${issue.issue_number}` : ''}`
 }
 
-async function readJson(response, fallbackMessage) {
-  const payload = await response.json()
-  if (!response.ok) throw new Error(payload.error || fallbackMessage)
-  return payload
-}
 
 function VolumePage() {
   const location = useLocation()
@@ -145,15 +141,15 @@ function VolumePage() {
     <>
       <Header />
       <main className="mx-auto max-w-[1280px] px-5 py-8 md:px-8">
-        <Link className="text-sm underline" to="/browse">Back to browse</Link>
+        <Link className="text-sm text-link underline underline-offset-4 hover:text-ink" to="/browse">Back to browse</Link>
 
-        {status === 'loading' && <p className="mt-8 text-[var(--muted)]">Loading series...</p>}
+        {status === 'loading' && <p className="mt-8 text-muted">Loading series...</p>}
         {status === 'error' && <p className="mt-8" role="alert">{error}</p>}
 
         {status === 'ready' && volume && (
           <>
-            <section className="my-8 flex flex-wrap gap-6 border-b border-[var(--line)] pb-8">
-              <div className="aspect-[2/3] w-36 shrink-0 overflow-hidden border border-[var(--line)] bg-[var(--placeholder)] sm:w-48">
+            <section className="my-8 flex flex-wrap gap-6 border-b border-line pb-8">
+              <div className="aspect-[2/3] w-36 shrink-0 overflow-hidden border border-line bg-placeholder halftone rounded-cover sm:w-48">
                 {volume.image?.small_url && (
                   <img
                     className="h-full w-full object-cover"
@@ -163,15 +159,15 @@ function VolumePage() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="mb-2 text-[13px] tracking-[1px]">SERIES</p>
-                <h1 className="mb-2 mt-0 text-[28px]">{volume.name || 'Untitled series'}</h1>
-                <p className="mb-6 text-sm text-[var(--muted)]">
+                <p className="mb-2 text-sm font-medium text-muted">Series</p>
+                <h1 className="mb-2 mt-0 text-title">{volume.name || 'Untitled series'}</h1>
+                <p className="mb-6 text-sm text-muted">
                   {volume.start_year || 'Year unknown'} · {total} issues
                 </p>
                 {user ? (
                   <div className="flex flex-wrap gap-3">
                     <button
-                      className="h-11 border border-[var(--ink)] bg-[var(--ink)] px-4 font-bold text-[#292929] hover:bg-white"
+                      className="h-11 px-4 font-bold rounded-button border-2 border-ink bg-brand text-on-brand shadow-press hover:bg-brand-hover active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                       disabled={isSaving || total === 0}
                       onClick={addEntireVolume}
                       type="button"
@@ -179,7 +175,7 @@ function VolumePage() {
                       {isSaving ? 'Adding...' : 'Add entire book'}
                     </button>
                     <button
-                      className="h-11 border border-[var(--line)] px-4 disabled:opacity-50"
+                      className="h-11 border border-line px-4 disabled:opacity-50"
                       disabled={isSaving || selectedIssues.size === 0}
                       onClick={addSelectedIssues}
                       type="button"
@@ -189,7 +185,7 @@ function VolumePage() {
                   </div>
                 ) : (
                   <Link
-                    className="inline-block border border-[var(--ink)] px-4 py-3 text-sm underline"
+                    className="inline-block px-4 py-3 text-sm font-medium rounded-button border-2 border-link text-link hover:bg-link hover:text-key"
                     to="/login"
                     state={{ from: location.pathname }}
                   >
@@ -201,16 +197,16 @@ function VolumePage() {
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-xl">Issues</h2>
-              <p className="m-0 text-sm text-[var(--muted)]">
+              <p className="m-0 text-sm text-muted">
                 Showing {issues.length} of {total}
               </p>
             </div>
 
-            {issues.length === 0 && <p className="text-[var(--muted)]">No issues found.</p>}
+            {issues.length === 0 && <p className="text-muted">No issues found.</p>}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {issues.map((issue) => (
                 <label
-                  className="flex min-w-0 items-center gap-3 border border-[var(--line)] bg-[#333] p-3"
+                  className="flex min-w-0 items-center gap-3 border border-line bg-surface p-3"
                   key={issue.id}
                 >
                   <input
@@ -228,7 +224,7 @@ function VolumePage() {
                   )}
                   <span className="min-w-0">
                     <span className="block truncate text-sm">{getIssueTitle(issue, volume)}</span>
-                    <span className="block text-xs text-[var(--muted)]">
+                    <span className="block text-xs text-muted">
                       {issue.cover_date || 'Date unknown'}
                     </span>
                   </span>
@@ -238,7 +234,7 @@ function VolumePage() {
 
             {issues.length < total && (
               <button
-                className="mt-6 border border-[var(--ink)] px-5 py-3 text-sm hover:bg-[#333]"
+                className="mt-6 px-5 py-3 text-sm font-medium rounded-button border-2 border-link text-link hover:bg-link hover:text-key"
                 disabled={isLoadingMore}
                 onClick={loadMoreIssues}
                 type="button"

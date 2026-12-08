@@ -22,7 +22,7 @@ function RequireAuth({ children }) {
   }, [])
 
   if (status === 'checking') {
-    return <main className="p-8 text-[var(--muted)]">Checking your session...</main>
+    return <main className="p-8 text-muted">Checking your session...</main>
   }
 
   if (status === 'anonymous') {

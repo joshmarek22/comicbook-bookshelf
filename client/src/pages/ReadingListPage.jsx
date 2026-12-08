@@ -11,6 +11,18 @@ const STATUS_LABELS = {
   finished: 'Finished',
 }
 
+const STATUS_SHORT_LABELS = {
+  want_to_read: 'Want',
+  reading: 'Reading',
+  finished: 'Read',
+}
+
+const STATUS_ACTIVE_CLASSES = {
+  want_to_read: 'border-status-want bg-status-want text-key',
+  reading: 'border-status-reading bg-status-reading text-key',
+  finished: 'border-status-read bg-status-read text-key',
+}
+
 function getIssueTitle(item) {
   return item.title_snapshot || `Issue #${item.comic_vine_comic_id}`
 }
@@ -67,7 +79,7 @@ function ReadingListPage() {
 
   function renderIssueRows(group) {
     return (
-      <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
+      <ul className="m-0 list-none divide-y divide-line p-0">
         {group.items.map((item) => (
           <li className="py-2" key={item.id}>
             <span className="block truncate text-sm">{getIssueTitle(item)}</span>
@@ -80,10 +92,10 @@ function ReadingListPage() {
                 <button
                   aria-label={`Set ${label.toLowerCase()} for ${getIssueTitle(item)}`}
                   aria-pressed={item.status === value}
-                  className={`h-9 min-w-0 whitespace-nowrap border px-1 text-[10px] leading-tight focus-visible:outline-2 focus-visible:outline-[var(--ink)] ${
+                  className={`h-9 min-w-0 whitespace-nowrap rounded-full border px-1 text-xs leading-tight focus-visible:outline-2 focus-visible:outline-link ${
                     item.status === value
-                      ? 'border-[var(--ink)] bg-[var(--ink)] text-[#292929]'
-                      : 'border-[var(--line)] text-[var(--muted)] hover:bg-[#333]'
+                      ? STATUS_ACTIVE_CLASSES[value]
+                      : 'border-line text-muted hover:bg-surface'
                   }`}
                   disabled={updatingItemIds.has(item.id)}
                   key={value}
@@ -91,7 +103,7 @@ function ReadingListPage() {
                   title={label}
                   type="button"
                 >
-                  {value === 'want_to_read' ? 'Want' : value === 'reading' ? 'Read' : 'Done'}
+                  {STATUS_SHORT_LABELS[value]}
                 </button>
               ))}
             </div>
@@ -105,12 +117,12 @@ function ReadingListPage() {
     <>
       <Header />
       <main className="mx-auto max-w-[1280px] px-5 py-8 md:px-8">
-        <h1 className="mb-2 mt-0 text-[28px]">My reading list</h1>
-        <p className="mb-8 text-sm text-[var(--muted)]">
+        <h1 className="mb-2 mt-0 text-title">My reading list</h1>
+        <p className="mb-8 text-sm text-muted">
           Track each saved issue as want to read, currently reading, or finished.
         </p>
 
-        {status === 'loading' && <p className="text-[var(--muted)]">Loading your reading list...</p>}
+        {status === 'loading' && <p className="text-muted">Loading your reading list...</p>}
         {status === 'error' && <p role="alert">{error}</p>}
         {detailsError && <p role="alert">{detailsError}</p>}
         {statusError && <p role="alert">{statusError}</p>}
@@ -120,15 +132,15 @@ function ReadingListPage() {
 
           return (
             <section className="mt-10 scroll-mt-6 first:mt-0" id={section.status} key={section.status}>
-              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--line)] pb-3">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
                 <h2 className="m-0 text-xl">{section.label}</h2>
-                <p className="m-0 text-sm text-[var(--muted)]">
+                <p className="m-0 text-sm text-muted">
                   {volumeGroups.length} series · {section.issueCount} {section.issueCount === 1 ? 'issue' : 'issues'}
                 </p>
               </div>
 
               {section.issueCount === 0 && (
-                <p className="text-sm text-[var(--muted)]">No saved issues in this section.</p>
+                <p className="text-sm text-muted">No saved issues in this section.</p>
               )}
 
               {volumeGroups.length > 0 && (
@@ -143,8 +155,8 @@ function ReadingListPage() {
                         }}
                         detail={`${group.items.length} saved ${group.items.length === 1 ? 'issue' : 'issues'}`}
                       />
-                      <details className="mt-2 border-t border-[var(--line)]">
-                        <summary className="cursor-pointer py-2 text-xs text-[var(--muted)]">
+                      <details className="mt-2 border-t border-line">
+                        <summary className="cursor-pointer py-2 text-xs text-muted">
                           Update issue statuses
                         </summary>
                         {renderIssueRows(group)}
@@ -155,9 +167,9 @@ function ReadingListPage() {
               )}
 
               {ungroupedGroup && (
-                <div className="mt-6 border-t border-[var(--line)] pt-4">
+                <div className="mt-6 border-t border-line pt-4">
                   <h3 className="mb-2 mt-0 text-base">Ungrouped issues</h3>
-                  <p className="mb-2 text-sm text-[var(--muted)]">
+                  <p className="mb-2 text-sm text-muted">
                     These saved issues predate series grouping.
                   </p>
                   {renderIssueRows(ungroupedGroup)}

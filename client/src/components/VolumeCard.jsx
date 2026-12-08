@@ -10,7 +10,7 @@ function VolumeCard({ volume, detail }) {
         className="block no-underline"
         to={`/browse/volumes/${volume.id}`}
       >
-        <div className="aspect-[2/3] overflow-hidden border border-[var(--line)] bg-[var(--placeholder)]">
+        <div className="aspect-[2/3] overflow-hidden border border-line bg-placeholder halftone rounded-cover">
           {volume.image?.small_url && (
             <img
               className="h-full w-full object-cover"
@@ -23,7 +23,7 @@ function VolumeCard({ volume, detail }) {
         <h2 className="mb-1 mt-3 truncate text-sm font-normal underline">
           {volume.name || 'Untitled series'}
         </h2>
-        <p className="m-0 truncate text-xs text-[var(--muted)]">
+        <p className="m-0 truncate text-xs text-muted">
           {volume.start_year || 'Year unknown'}
           {subtitle && ` · ${subtitle}`}
         </p>

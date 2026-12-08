@@ -47,3 +47,11 @@ export function groupItemsByStatus(items) {
     }
   })
 }
+
+export function replaceListItem(items, updatedItem) {
+  return items.map((item) => (item.id === updatedItem.id ? updatedItem : item))
+}
+
+export function removeListItem(items, removedItem) {
+  return items.filter((item) => item.id !== removedItem.id)
+}

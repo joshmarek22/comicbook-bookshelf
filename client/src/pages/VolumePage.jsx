@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
+import StatusButtons from '../components/reading/StatusButtons'
+import { useCurrentUser } from '../context/currentUser'
 import { readJson } from '../utils/http'
+import { getIssueTitle } from '../utils/issue'
+import { indexByIssueId, saveIssueStatus } from '../utils/readingListApi'
 
 const ISSUE_PAGE_SIZE = 24
-
-function getIssueTitle(issue, volume) {
-  return issue.name
-    || `${volume.name || 'Series'}${issue.issue_number ? ` #${issue.issue_number}` : ''}`
-}
-
 
 function VolumePage() {
   const location = useLocation()
   const { volumeId } = useParams()
+  const { user, status: sessionStatus } = useCurrentUser()
+  const userId = user?.id
   const [volume, setVolume] = useState(null)
   const [issues, setIssues] = useState([])
   const [total, setTotal] = useState(0)
-  const [user, setUser] = useState(null)
-  const [selectedIssues, setSelectedIssues] = useState(new Map())
+  const [savedItems, setSavedItems] = useState(new Map())
+  const [updatingIssueIds, setUpdatingIssueIds] = useState(new Set())
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -37,23 +37,15 @@ function VolumePage() {
         signal: controller.signal,
         cache: 'no-store',
       }),
-      fetch('/api/v1/auth/me', {
-        credentials: 'include',
-        signal: controller.signal,
-      }),
     ])
-      .then(async ([volumeResponse, issuesResponse, userResponse]) => {
-        const [volumePayload, issuesPayload, userPayload] = await Promise.all([
+      .then(async ([volumeResponse, issuesResponse]) => {
+        const [volumePayload, issuesPayload] = await Promise.all([
           readJson(volumeResponse, 'Unable to load this series'),
           readJson(issuesResponse, 'Unable to load issues'),
-          userResponse.status === 401
-            ? null
-            : readJson(userResponse, 'Unable to load your account'),
         ])
         setVolume(volumePayload)
         setIssues(issuesPayload.results ?? [])
         setTotal(issuesPayload.total ?? 0)
-        setUser(userPayload)
         setStatus('ready')
       })
       .catch((requestError) => {
@@ -65,6 +57,26 @@ function VolumePage() {
 
     return () => controller.abort()
   }, [volumeId])
+
+  // The signed-in reader's saved issues, so each issue shows its status.
+  // Bumping listVersion loads them again.
+  const [listVersion, setListVersion] = useState(0)
+  useEffect(() => {
+    if (sessionStatus === 'checking' || userId == null) return undefined
+    const controller = new AbortController()
+
+    fetch(`/api/v1/users/${userId}/reading-list`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then((response) => readJson(response, 'Unable to load your reading list'))
+      .then((list) => setSavedItems(indexByIssueId(list)))
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+
+    return () => controller.abort()
+  }, [sessionStatus, userId, listVersion])
 
   async function loadMoreIssues() {
     setIsLoadingMore(true)
@@ -84,30 +96,20 @@ function VolumePage() {
     }
   }
 
-  function toggleIssue(issue) {
-    setSelectedIssues((current) => {
-      const next = new Map(current)
-      if (next.has(issue.id)) next.delete(issue.id)
-      else next.set(issue.id, issue)
-      return next
-    })
-  }
-
-  async function saveIssues(url, body) {
+  async function addEntireVolume() {
     setIsSaving(true)
     setError('')
     setMessage('')
-
     try {
-      const response = await fetch(url, {
+      const response = await fetch(`/api/v1/users/${userId}/reading-list/volumes/${volumeId}`, {
         method: 'POST',
-        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: body ? JSON.stringify(body) : undefined,
+        body: JSON.stringify({ volumeTitle: volume.name || `Volume ${volumeId}` }),
       })
       const payload = await readJson(response, 'Unable to add issues')
       setMessage(`${payload.added} added; ${payload.skipped} already on your shelf.`)
-      setSelectedIssues(new Map())
+      setListVersion((version) => version + 1)
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -115,27 +117,34 @@ function VolumePage() {
     }
   }
 
-  function addEntireVolume() {
-    return saveIssues(
-      `/api/v1/users/${user.id}/reading-list/volumes/${volumeId}`,
-      { volumeTitle: volume.name || `Volume ${volumeId}` },
-    )
+  async function changeIssueStatus(issue, nextStatus) {
+    const key = String(issue.id)
+    const savedItem = savedItems.get(key)
+    if (savedItem?.status === nextStatus) return
+
+    setError('')
+    setUpdatingIssueIds((current) => new Set(current).add(key))
+    try {
+      const saved = await saveIssueStatus({
+        userId,
+        issue: { ...issue, volume: { id: Number(volumeId), name: volume.name } },
+        savedItem,
+        status: nextStatus,
+      })
+      setSavedItems((current) => new Map(current).set(key, saved))
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setUpdatingIssueIds((current) => {
+        const next = new Set(current)
+        next.delete(key)
+        return next
+      })
+    }
   }
 
-  function addSelectedIssues() {
-    const selected = [...selectedIssues.values()]
-      .map((issue) => ({
-        comicVineComicId: issue.id,
-        title: getIssueTitle(issue, volume),
-        volumeId: Number(volumeId),
-        volumeTitle: volume.name || `Volume ${volumeId}`,
-      }))
-
-    return saveIssues(
-      `/api/v1/users/${user.id}/reading-list/bulk`,
-      { items: selected },
-    )
-  }
+  const issueTitle = (issue) => getIssueTitle(issue, volume?.name)
+  const savedCount = issues.filter((issue) => savedItems.has(String(issue.id))).length
 
   return (
     <>
@@ -174,14 +183,6 @@ function VolumePage() {
                     >
                       {isSaving ? 'Adding...' : 'Add entire book'}
                     </button>
-                    <button
-                      className="h-11 border border-line px-4 disabled:opacity-50"
-                      disabled={isSaving || selectedIssues.size === 0}
-                      onClick={addSelectedIssues}
-                      type="button"
-                    >
-                      Add selected issues ({selectedIssues.size})
-                    </button>
                   </div>
                 ) : (
                   <Link
@@ -198,38 +199,45 @@ function VolumePage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-xl">Issues</h2>
               <p className="m-0 text-sm text-muted">
-                Showing {issues.length} of {total}
+                {user ? `${savedCount} of ${issues.length} shown on your list · ` : ''}Showing {issues.length} of {total}
               </p>
             </div>
 
             {issues.length === 0 && <p className="text-muted">No issues found.</p>}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {issues.map((issue) => (
-                <label
-                  className="flex min-w-0 items-center gap-3 border border-line bg-surface p-3"
-                  key={issue.id}
-                >
-                  <input
-                    checked={selectedIssues.has(issue.id)}
-                    onChange={() => toggleIssue(issue)}
-                    type="checkbox"
-                  />
-                  {issue.image?.small_url && (
-                    <img
-                      className="h-16 w-11 shrink-0 object-cover"
-                      src={issue.image.small_url}
-                      alt=""
-                      loading="lazy"
-                    />
-                  )}
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm">{getIssueTitle(issue, volume)}</span>
-                    <span className="block text-xs text-muted">
-                      {issue.cover_date || 'Date unknown'}
-                    </span>
-                  </span>
-                </label>
-              ))}
+              {issues.map((issue) => {
+                const key = String(issue.id)
+                return (
+                  <div className="flex min-w-0 gap-3 border border-line bg-surface p-3" key={issue.id}>
+                    <Link className="shrink-0" to={`/browse/issues/${issue.id}`} tabIndex={-1} aria-hidden="true">
+                      <div className="h-16 w-11 overflow-hidden bg-placeholder halftone">
+                        {issue.image?.small_url && (
+                          <img className="h-full w-full object-cover" src={issue.image.small_url} alt="" loading="lazy" />
+                        )}
+                      </div>
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        className="block truncate text-sm text-link underline underline-offset-4 hover:text-ink"
+                        to={`/browse/issues/${issue.id}`}
+                      >
+                        {issueTitle(issue)}
+                      </Link>
+                      <span className="mb-2 block text-xs text-muted">
+                        {issue.cover_date || 'Date unknown'}
+                      </span>
+                      {user && (
+                        <StatusButtons
+                          current={savedItems.get(key)?.status ?? null}
+                          disabled={updatingIssueIds.has(key)}
+                          onChange={(value) => changeIssueStatus(issue, value)}
+                          title={issueTitle(issue)}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
 
             {issues.length < total && (

@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { useCurrentUser } from '../context/currentUser'
 import { readJson } from '../utils/http'
+import { removeListItem, replaceListItem } from '../utils/readingList'
 
 export { readJson }
 
-// Loads the signed-in user, their saved reading-list issues, and Comic Vine
-// details (cover, name, issue count) for every saved series.
+// Loads the signed-in user's saved reading-list issues and Comic Vine details
+// (cover, name, issue count) for every saved series.
 export function useReadingList() {
-  const [user, setUser] = useState(null)
+  const { user } = useCurrentUser()
+  const userId = user?.id
   const [items, setItems] = useState([])
   const [volumeDetails, setVolumeDetails] = useState({})
   const [status, setStatus] = useState('loading')
@@ -15,18 +18,13 @@ export function useReadingList() {
   const [detailsError, setDetailsError] = useState('')
 
   useEffect(() => {
+    if (userId == null) return undefined
     const controller = new AbortController()
 
     async function loadList() {
       try {
-        const userResponse = await fetch('/api/v1/auth/me', {
-          credentials: 'include',
-          signal: controller.signal,
-        })
-        const currentUser = await readJson(userResponse, 'Unable to load your account')
-        setUser(currentUser)
         const listResponse = await fetch(
-          `/api/v1/users/${currentUser.id}/reading-list`,
+          `/api/v1/users/${userId}/reading-list`,
           { credentials: 'include', signal: controller.signal },
         )
         const list = await readJson(listResponse, 'Unable to load your reading list')
@@ -66,13 +64,15 @@ export function useReadingList() {
 
     loadList()
     return () => controller.abort()
-  }, [])
+  }, [userId])
 
   const replaceItem = useCallback((updatedItem) => {
-    setItems((current) => current.map((item) => (
-      item.id === updatedItem.id ? updatedItem : item
-    )))
+    setItems((current) => replaceListItem(current, updatedItem))
   }, [])
 
-  return { user, items, volumeDetails, status, error, detailsError, replaceItem }
+  const removeItem = useCallback((removedItem) => {
+    setItems((current) => removeListItem(current, removedItem))
+  }, [])
+
+  return { user, items, volumeDetails, status, error, detailsError, replaceItem, removeItem }
 }

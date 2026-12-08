@@ -43,9 +43,9 @@
   --color-alert: #ff8a80;
 
   /* shelf status */
-  --color-status-want: var(--color-link);
+  --color-status-want: var(--color-brand);
   --color-status-reading: var(--color-caption);
-  --color-status-read: var(--color-ink);
+  --color-status-read: var(--color-cyan);
 }
 
 /* day mode (optional) */

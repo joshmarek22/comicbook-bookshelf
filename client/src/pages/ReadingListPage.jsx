@@ -1,27 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import VolumeCard from '../components/VolumeCard'
+import StatusButtons from '../components/reading/StatusButtons'
 import { readJson, useReadingList } from '../hooks/useReadingList'
 import { groupItemsByStatus } from '../utils/readingList'
-
-const STATUS_LABELS = {
-  want_to_read: 'Want to read',
-  reading: 'Reading',
-  finished: 'Finished',
-}
-
-const STATUS_SHORT_LABELS = {
-  want_to_read: 'Want',
-  reading: 'Reading',
-  finished: 'Read',
-}
-
-const STATUS_ACTIVE_CLASSES = {
-  want_to_read: 'border-status-want bg-status-want text-key',
-  reading: 'border-status-reading bg-status-reading text-key',
-  finished: 'border-status-read bg-status-read text-key',
-}
+import { removeIssue } from '../utils/readingListApi'
 
 function getIssueTitle(item) {
   return item.title_snapshot || `Issue #${item.comic_vine_comic_id}`
@@ -36,6 +20,7 @@ function ReadingListPage() {
     error,
     detailsError,
     replaceItem,
+    removeItem,
   } = useReadingList()
   const userId = user?.id
   const { hash } = useLocation()
@@ -77,35 +62,51 @@ function ReadingListPage() {
     }
   }
 
+  async function removeFromList(item) {
+    setStatusError('')
+    setUpdatingItemIds((current) => new Set(current).add(item.id))
+    try {
+      await removeIssue({ userId, issueId: item.comic_vine_comic_id })
+      removeItem(item)
+    } catch (requestError) {
+      setStatusError(requestError.message)
+      setUpdatingItemIds((current) => {
+        const next = new Set(current)
+        next.delete(item.id)
+        return next
+      })
+    }
+  }
+
   function renderIssueRows(group) {
     return (
       <ul className="m-0 list-none divide-y divide-line p-0">
         {group.items.map((item) => (
           <li className="py-2" key={item.id}>
-            <span className="block truncate text-sm">{getIssueTitle(item)}</span>
-            <div
-              aria-label={`Reading status for ${getIssueTitle(item)}`}
-              className="mt-2 grid grid-cols-3 gap-1"
-              role="group"
-            >
-              {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                <button
-                  aria-label={`Set ${label.toLowerCase()} for ${getIssueTitle(item)}`}
-                  aria-pressed={item.status === value}
-                  className={`h-9 min-w-0 whitespace-nowrap rounded-full border px-1 text-xs leading-tight focus-visible:outline-2 focus-visible:outline-link ${
-                    item.status === value
-                      ? STATUS_ACTIVE_CLASSES[value]
-                      : 'border-line text-muted hover:bg-surface'
-                  }`}
-                  disabled={updatingItemIds.has(item.id)}
-                  key={value}
-                  onClick={() => changeItemStatus(item, value)}
-                  title={label}
-                  type="button"
-                >
-                  {STATUS_SHORT_LABELS[value]}
-                </button>
-              ))}
+            <div className="flex items-baseline justify-between gap-2">
+              <Link
+                className="min-w-0 truncate text-sm text-link underline underline-offset-4 hover:text-ink"
+                to={`/browse/issues/${item.comic_vine_comic_id}`}
+              >
+                {getIssueTitle(item)}
+              </Link>
+              <button
+                aria-label={`Remove ${getIssueTitle(item)} from your list`}
+                className="shrink-0 text-xs text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50"
+                disabled={updatingItemIds.has(item.id)}
+                onClick={() => removeFromList(item)}
+                type="button"
+              >
+                Remove
+              </button>
+            </div>
+            <div className="mt-2">
+              <StatusButtons
+                current={item.status}
+                disabled={updatingItemIds.has(item.id)}
+                onChange={(value) => changeItemStatus(item, value)}
+                title={getIssueTitle(item)}
+              />
             </div>
           </li>
         ))}

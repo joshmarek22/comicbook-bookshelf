@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import Wordmark from '../components/layout/Wordmark'
+import { readJson } from '../utils/http'
 
 function RegisterPage() {
   const [error, setError] = useState('')
@@ -36,8 +38,7 @@ function RegisterPage() {
         }),
       })
 
-      const payload = await response.json()
-      if (!response.ok) throw new Error(payload.error || 'Unable to create account')
+      await readJson(response, 'Unable to create account')
       window.location.replace('/')
     } catch (requestError) {
       setError(requestError.message)
@@ -48,18 +49,16 @@ function RegisterPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">
-      <section className="w-full max-w-[440px] border border-[var(--line)] bg-[#333] p-6 sm:p-8">
-        <Link className="text-[22px] font-bold tracking-[1px] no-underline" to="/">
-          PANELHAUS
-        </Link>
-        <h1 className="mt-10 mb-2 text-[28px]">Create an account</h1>
-        <p className="mb-8 text-[var(--muted)]">Start building your comic book shelf.</p>
+      <section className="w-full max-w-[440px] rounded-card border border-line bg-surface p-6 sm:p-8">
+        <Wordmark />
+        <h1 className="mt-10 mb-2 text-title">Create an account</h1>
+        <p className="mb-8 text-muted">Start building your comic book shelf.</p>
 
         <form className="grid gap-5" onSubmit={submitRegistration}>
           <label className="grid gap-2 text-sm" htmlFor="name">
             Name
             <input
-              className="h-11 border border-[var(--line)] bg-[#292929] px-3 text-[var(--ink)] outline-offset-2 focus:outline-2 focus:outline-[var(--ink)]"
+              className="h-11 rounded-button border border-line bg-bg px-3 text-ink outline-offset-2 focus:outline-2 focus:outline-link"
               id="name"
               name="name"
               type="text"
@@ -71,7 +70,7 @@ function RegisterPage() {
           <label className="grid gap-2 text-sm" htmlFor="email">
             Email
             <input
-              className="h-11 border border-[var(--line)] bg-[#292929] px-3 text-[var(--ink)] outline-offset-2 focus:outline-2 focus:outline-[var(--ink)]"
+              className="h-11 rounded-button border border-line bg-bg px-3 text-ink outline-offset-2 focus:outline-2 focus:outline-link"
               id="email"
               name="email"
               type="email"
@@ -83,7 +82,7 @@ function RegisterPage() {
           <label className="grid gap-2 text-sm" htmlFor="password">
             Password
             <input
-              className="h-11 border border-[var(--line)] bg-[#292929] px-3 text-[var(--ink)] outline-offset-2 focus:outline-2 focus:outline-[var(--ink)]"
+              className="h-11 rounded-button border border-line bg-bg px-3 text-ink outline-offset-2 focus:outline-2 focus:outline-link"
               id="password"
               name="password"
               type="password"
@@ -96,7 +95,7 @@ function RegisterPage() {
           <label className="grid gap-2 text-sm" htmlFor="confirmPassword">
             Confirm password
             <input
-              className="h-11 border border-[var(--line)] bg-[#292929] px-3 text-[var(--ink)] outline-offset-2 focus:outline-2 focus:outline-[var(--ink)]"
+              className="h-11 rounded-button border border-line bg-bg px-3 text-ink outline-offset-2 focus:outline-2 focus:outline-link"
               id="confirmPassword"
               name="confirmPassword"
               type="password"
@@ -106,9 +105,9 @@ function RegisterPage() {
             />
           </label>
 
-          {error && <p className="m-0 text-sm text-red-300" role="alert">{error}</p>}
+          {error && <p className="m-0 text-sm text-alert" role="alert">{error}</p>}
           <button
-            className="h-11 border border-[var(--ink)] bg-[var(--ink)] font-bold text-[#292929] hover:bg-white"
+            className="h-11 font-bold rounded-button border-2 border-ink bg-brand text-on-brand shadow-press hover:bg-brand-hover active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
             disabled={isSubmitting}
             type="submit"
           >
@@ -116,8 +115,8 @@ function RegisterPage() {
           </button>
         </form>
 
-        <p className="mt-8 text-center text-sm text-[var(--muted)]">
-          Already have an account? <Link className="text-[var(--ink)] underline" to="/login">Sign in</Link>
+        <p className="mt-8 text-center text-sm text-muted">
+          Already have an account? <Link className="text-link underline underline-offset-4 hover:text-ink" to="/login">Sign in</Link>
         </p>
       </section>
     </main>

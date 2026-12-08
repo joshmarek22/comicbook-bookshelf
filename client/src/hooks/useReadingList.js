@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export async function readJson(response, fallbackMessage) {
-  const payload = await response.json()
-  if (!response.ok) throw new Error(payload.error || fallbackMessage)
-  return payload
-}
+import { readJson } from '../utils/http'
+
+export { readJson }
 
 // Loads the signed-in user, their saved reading-list issues, and Comic Vine
 // details (cover, name, issue count) for every saved series.

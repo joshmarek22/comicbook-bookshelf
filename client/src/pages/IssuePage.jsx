@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import StatusButtons from '../components/reading/StatusButtons'
+import RatingSummary from '../components/reviews/RatingSummary'
+import ReviewsSection from '../components/reviews/ReviewsSection'
 import { useCurrentUser } from '../context/currentUser'
+import { useReviews } from '../hooks/useReviews'
 import { readJson } from '../utils/http'
 import { getIssueTitle } from '../utils/issue'
 import { removeIssue, saveIssueStatus } from '../utils/readingListApi'
@@ -94,6 +97,7 @@ function IssuePage() {
   const title = issue ? getIssueTitle(issue) : ''
   const description = toPlainText(issue?.description) || issue?.deck || ''
   const cover = issue?.image?.medium_url || issue?.image?.small_url
+  const reviews = useReviews('issue', issueId, { title: title || undefined, volumeId: issue?.volume?.id })
 
   return (
     <>
@@ -114,64 +118,71 @@ function IssuePage() {
         {status === 'error' && <p className="mt-8" role="alert">{error}</p>}
 
         {status === 'ready' && issue && (
-          <section className="my-8 flex flex-wrap gap-6">
-            <div className="aspect-[2/3] w-40 shrink-0 overflow-hidden border border-line bg-placeholder halftone rounded-cover sm:w-56">
-              {cover && <img className="h-full w-full object-cover" src={cover} alt={`${title} cover`} />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="mb-2 text-sm font-medium text-muted">
-                Issue{issue.issue_number ? ` #${issue.issue_number}` : ''}
-                {issue.volume?.name && (
-                  <>
-                    {' · '}
-                    <Link className="text-link underline underline-offset-4 hover:text-ink" to={`/browse/volumes/${issue.volume.id}`}>
-                      {issue.volume.name}
-                    </Link>
-                  </>
-                )}
-              </p>
-              <h1 className="mb-2 mt-0 text-title">{title}</h1>
-              <p className="mb-6 text-sm text-muted">{issue.cover_date || 'Cover date unknown'}</p>
-
-              {user ? (
-                <div className="mb-6 max-w-sm">
-                  <p className="mb-2 text-sm text-muted">
-                    {listItem ? 'On your list' : 'Add to your list'}
-                  </p>
-                  <StatusButtons
-                    current={listItem?.status ?? null}
-                    disabled={isSaving}
-                    onChange={setReadingStatus}
-                    size="large"
-                    title={title}
-                  />
-                  {listItem && (
-                    <button
-                      className="mt-3 text-sm text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50"
-                      disabled={isSaving}
-                      onClick={removeFromList}
-                      type="button"
-                    >
-                      Remove from list
-                    </button>
+          <>
+            <section className="my-8 flex flex-wrap gap-6">
+              <div className="aspect-[2/3] w-40 shrink-0 overflow-hidden border border-line bg-placeholder halftone rounded-cover sm:w-56">
+                {cover && <img className="h-full w-full object-cover" src={cover} alt={`${title} cover`} />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="mb-2 text-sm font-medium text-muted">
+                  Issue{issue.issue_number ? ` #${issue.issue_number}` : ''}
+                  {issue.volume?.name && (
+                    <>
+                      {' · '}
+                      <Link className="text-link underline underline-offset-4 hover:text-ink" to={`/browse/volumes/${issue.volume.id}`}>
+                        {issue.volume.name}
+                      </Link>
+                    </>
                   )}
-                  {actionError && <p className="mt-3 text-sm" role="alert">{actionError}</p>}
+                </p>
+                <h1 className="mb-2 mt-0 text-title">{title}</h1>
+                <p className="mb-3 text-sm text-muted">{issue.cover_date || 'Cover date unknown'}</p>
+                <div className="mb-6">
+                  <RatingSummary summary={reviews.summary} />
                 </div>
-              ) : (
-                <Link
-                  className="mb-6 inline-block px-4 py-3 text-sm font-medium rounded-button border-2 border-link text-link hover:bg-link hover:text-key"
-                  to="/login"
-                  state={{ from: location.pathname }}
-                >
-                  Sign in to add to your shelf
-                </Link>
-              )}
 
-              {description && (
-                <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed">{description}</p>
-              )}
-            </div>
-          </section>
+                {user ? (
+                  <div className="mb-6 max-w-sm">
+                    <p className="mb-2 text-sm text-muted">
+                      {listItem ? 'On your list' : 'Add to your list'}
+                    </p>
+                    <StatusButtons
+                      current={listItem?.status ?? null}
+                      disabled={isSaving}
+                      onChange={setReadingStatus}
+                      size="large"
+                      title={title}
+                    />
+                    {listItem && (
+                      <button
+                        className="mt-3 text-sm text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50"
+                        disabled={isSaving}
+                        onClick={removeFromList}
+                        type="button"
+                      >
+                        Remove from list
+                      </button>
+                    )}
+                    {actionError && <p className="mt-3 text-sm" role="alert">{actionError}</p>}
+                  </div>
+                ) : (
+                  <Link
+                    className="mb-6 inline-block px-4 py-3 text-sm font-medium rounded-button border-2 border-link text-link hover:bg-link hover:text-key"
+                    to="/login"
+                    state={{ from: location.pathname }}
+                  >
+                    Sign in to add to your shelf
+                  </Link>
+                )}
+
+                {description && (
+                  <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed">{description}</p>
+                )}
+              </div>
+            </section>
+
+            <ReviewsSection reviews={reviews} subject={title} />
+          </>
         )}
       </main>
     </>

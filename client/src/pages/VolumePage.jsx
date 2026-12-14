@@ -2,10 +2,16 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import StatusButtons from '../components/reading/StatusButtons'
+import { Stars } from '../components/reviews/StarRating'
+import RatingSummary from '../components/reviews/RatingSummary'
+import ReviewsSection from '../components/reviews/ReviewsSection'
 import { useCurrentUser } from '../context/currentUser'
+import { useReviews } from '../hooks/useReviews'
 import { readJson } from '../utils/http'
 import { getIssueTitle } from '../utils/issue'
 import { indexByIssueId, saveIssueStatus } from '../utils/readingListApi'
+import { formatAverage } from '../utils/review'
+import { fetchRatingSummaries } from '../utils/reviewApi'
 
 const ISSUE_PAGE_SIZE = 24
 
@@ -24,6 +30,21 @@ function VolumePage() {
   const [message, setMessage] = useState('')
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [issueRatings, setIssueRatings] = useState({})
+  const reviews = useReviews('volume', volumeId, { title: volume?.name || undefined })
+
+  // Average ratings for the issues shown, fetched again as more load.
+  const issueIdsKey = issues.map((issue) => issue.id).join(',')
+  useEffect(() => {
+    if (!issueIdsKey) return undefined
+    const controller = new AbortController()
+    fetchRatingSummaries({ ids: issueIdsKey.split(','), signal: controller.signal })
+      .then(setIssueRatings)
+      .catch(() => {
+        // Ratings are extra: the grid still works without them.
+      })
+    return () => controller.abort()
+  }, [issueIdsKey])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -170,9 +191,12 @@ function VolumePage() {
               <div className="min-w-0 flex-1">
                 <p className="mb-2 text-sm font-medium text-muted">Series</p>
                 <h1 className="mb-2 mt-0 text-title">{volume.name || 'Untitled series'}</h1>
-                <p className="mb-6 text-sm text-muted">
+                <p className="mb-3 text-sm text-muted">
                   {volume.start_year || 'Year unknown'} · {total} issues
                 </p>
+                <div className="mb-6">
+                  <RatingSummary summary={reviews.summary} />
+                </div>
                 {user ? (
                   <div className="flex flex-wrap gap-3">
                     <button
@@ -223,8 +247,14 @@ function VolumePage() {
                       >
                         {issueTitle(issue)}
                       </Link>
-                      <span className="mb-2 block text-xs text-muted">
+                      <span className="mb-2 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                         {issue.cover_date || 'Date unknown'}
+                        {issueRatings[key] && (
+                          <span className="flex items-center gap-1">
+                            <Stars value={issueRatings[key].averageRating} />
+                            {formatAverage(issueRatings[key].averageRating)} ({issueRatings[key].ratingCount})
+                          </span>
+                        )}
                       </span>
                       {user && (
                         <StatusButtons
@@ -250,6 +280,10 @@ function VolumePage() {
                 {isLoadingMore ? 'Loading issues...' : 'View more issues'}
               </button>
             )}
+
+            <div className="mt-12">
+              <ReviewsSection reviews={reviews} subject={volume.name || 'this series'} />
+            </div>
           </>
         )}
 

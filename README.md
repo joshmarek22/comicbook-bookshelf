@@ -25,6 +25,7 @@ DATABASE_URL=postgres://user:password@localhost:5432/panelhaus
 COMIC_VINE_API_KEY=your-comic-vine-key
 AUTH_SECRET=a-long-random-string
 PORT=3000
+# PGSSL=false   # uncomment for a local Postgres without SSL
 ```
 
 Then load the schema and start the API:
@@ -50,6 +51,11 @@ Vite proxies `/api` to `http://localhost:3000`.
 ### Tests
 
 ```sh
+cd server
+npm test
+# Also run the database tests against a throwaway database (the schema is applied to it):
+TEST_DATABASE_URL=postgres://localhost:5432/panelhaus_test PGSSL=false npm test
+
 cd client
 node --test src/utils/*.test.js
 npm run lint
@@ -64,6 +70,7 @@ npm run lint
 - Removing issues from your list
 - A profile page where you can change your name and email
 - A home page that pulls from your list: shelves, currently reading and up next
+- Ratings and reviews on issue and series pages: 1–5 stars with optional Story and Art scores, written reviews with a spoiler toggle, averages and counts, and each issue's average on its series page
 
 ## Roadmap
 
@@ -71,10 +78,10 @@ Items marked ★ are core Goodreads features.
 
 ### 1. Ratings & reviews ★
 
-- [ ] 1–5 star rating per issue and per series, with separate Story and Art scores
-- [ ] Written reviews with a spoiler toggle
-- [ ] Average rating and rating count on series and issue pages
-- [ ] New table: `reviews` (user, comic or series, rating(s), text, timestamps)
+- [x] 1–5 star rating per issue and per series, with separate Story and Art scores
+- [x] Written reviews with a spoiler toggle
+- [x] Average rating and rating count on series and issue pages
+- [x] New table: `reviews` (user, comic or series, rating(s), text, timestamps)
 
 ### 2. Shelves
 
@@ -142,8 +149,8 @@ Ordered by priority. Tick items off as they land.
 
 - [ ] `updateStatus` can update the wrong saved issue: drop the `id = $2` branch and match only on `comic_vine_comic_id` (`server/models/readingListModel.js`)
 - [ ] Missing request bodies cause a 500: use `req.body ?? {}` in `addReadingListItem`, `changeReadingListStatus` and `updateUser`
-- [ ] Database SSL is always on, which breaks the README's local Postgres: make it depend on an env var such as `PGSSL` (`server/config/database.js`)
-- [ ] Malformed cookies return 500 instead of 401: guard `decodeURIComponent` in `parseCookies` (`server/controller/authController.js`)
+- [x] Database SSL is always on, which breaks the README's local Postgres: make it depend on an env var such as `PGSSL` (`server/config/database.js`)
+- [x] Malformed cookies return 500 instead of 401: guard `decodeURIComponent` in `parseCookies` (`server/controller/authController.js`)
 - [ ] `GET /auth/me` returns 200 `null` after the account is deleted: return 401 instead
 
 ### Security and robustness

@@ -1,25 +1,9 @@
-import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { useCurrentUser } from '../../context/currentUser'
 
 function RequireAuth({ children }) {
   const location = useLocation()
-  const [status, setStatus] = useState('checking')
-
-  useEffect(() => {
-    let active = true
-
-    fetch('/api/v1/auth/me', { credentials: 'include' })
-      .then((response) => {
-        if (active) setStatus(response.ok ? 'authenticated' : 'anonymous')
-      })
-      .catch(() => {
-        if (active) setStatus('anonymous')
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  const { status } = useCurrentUser()
 
   if (status === 'checking') {
     return <main className="p-8 text-muted">Checking your session...</main>

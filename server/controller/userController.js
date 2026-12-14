@@ -1,16 +1,8 @@
 import {
-  create,
-  findAll,
   findById,
   remove,
   update,
 } from '../models/userModel.js';
-
-// GET /api/v1/users
-export async function getUsers(_req, res) {
-  const users = await findAll();
-  res.json(users);
-}
 
 // GET /api/v1/users/:id
 export async function getUserById(req, res) {
@@ -24,20 +16,6 @@ export async function getUserById(req, res) {
   }
 
   return res.json(user);
-}
-
-// POST /api/v1/users
-export async function createUser(req, res) {
-  const { name, email, passwordHash } = req.body;
-
-  if (!isNonBlankString(name) || !isNonBlankString(email) || !isNonBlankString(passwordHash)) {
-    return res.status(400).json({
-      error: 'name, email, and passwordHash are required',
-    });
-  }
-
-  const user = await create({ name, email, passwordHash });
-  return res.status(201).json(user);
 }
 
 // PATCH /api/v1/users/:id
@@ -56,7 +34,18 @@ export async function updateUser(req, res) {
     return res.status(400).json({ error: 'name or email is required' });
   }
 
-  const user = await update(id, { name, email });
+  let user;
+  try {
+    user = await update(id, {
+      name: name?.trim(),
+      email: email?.trim().toLowerCase(),
+    });
+  } catch (error) {
+    if (error?.code === '23505') {
+      return res.status(409).json({ error: 'An account with that email already exists' });
+    }
+    throw error;
+  }
   if (!user) {
     return res.status(404).json({ error: 'User not found' });
   }

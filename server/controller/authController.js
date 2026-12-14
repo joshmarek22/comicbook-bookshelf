@@ -81,9 +81,21 @@ export function logout(_req, res) {
   return res.status(204).send();
 }
 
-export function requireAuth(req, res, next) {
+// The signed-in session from the request cookie, or null.
+export function readSession(req) {
   const token = parseCookies(req.headers.cookie || '')[COOKIE_NAME];
-  const session = token ? verifySessionToken(token) : null;
+  return token ? verifySessionToken(token) : null;
+}
+
+// Sets req.user when a valid session cookie is present; never refuses.
+export function optionalAuth(req, _res, next) {
+  const session = readSession(req);
+  if (session) req.user = { id: session.userId };
+  return next();
+}
+
+export function requireAuth(req, res, next) {
+  const session = readSession(req);
 
   if (!session) {
     return res.status(401).json({ error: 'Authentication required' });
@@ -135,7 +147,11 @@ function safeEqual(left, right) {
 function parseCookies(header) {
   return Object.fromEntries(header.split(';').map((part) => {
     const [name, ...value] = part.trim().split('=');
-    return [name, decodeURIComponent(value.join('='))];
+    try {
+      return [name, decodeURIComponent(value.join('='))];
+    } catch {
+      return [name, ''];
+    }
   }).filter(([name]) => name));
 }
 

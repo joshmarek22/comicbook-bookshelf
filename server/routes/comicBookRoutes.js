@@ -7,6 +7,7 @@ import {
   listVolumes,
   listComics,
 } from '../controller/comicBookController.js';
+import { getRatingSummaries } from '../controller/reviewController.js';
 
 const router = express.Router();
 
@@ -18,6 +19,9 @@ router.get('/volumes/:id/issues', listVolumeIssues);
 
 // GET /api/v1/comics/volumes/:id
 router.get('/volumes/:id', getVolume);
+
+// GET /api/v1/comics/ratings?type=issue&ids=1,2,3
+router.get('/ratings', getRatingSummaries);
 
 // GET /api/v1/comics?search=spider&limit=20&offset=0
 router.get('/', listComics);

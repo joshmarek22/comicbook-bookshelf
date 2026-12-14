@@ -133,3 +133,34 @@ Items marked ★ are core Goodreads features.
 5. Comic features: release calendar, pull list, reading orders
 6. Social and public profiles
 7. Recommendations
+
+## Suggested code improvements
+
+Ordered by priority. Tick items off as they land.
+
+### Bugs
+
+- [ ] `updateStatus` can update the wrong saved issue: drop the `id = $2` branch and match only on `comic_vine_comic_id` (`server/models/readingListModel.js`)
+- [ ] Missing request bodies cause a 500: use `req.body ?? {}` in `addReadingListItem`, `changeReadingListStatus` and `updateUser`
+- [ ] Database SSL is always on, which breaks the README's local Postgres: make it depend on an env var such as `PGSSL` (`server/config/database.js`)
+- [ ] Malformed cookies return 500 instead of 401: guard `decodeURIComponent` in `parseCookies` (`server/controller/authController.js`)
+- [ ] `GET /auth/me` returns 200 `null` after the account is deleted: return 401 instead
+
+### Security and robustness
+
+- [ ] Login reveals which emails exist through timing: run `bcrypt.compare` against a dummy hash when the user is not found
+- [ ] No rate limiting on login or register: add something like `express-rate-limit` on `/auth`
+- [ ] Sessions cannot be revoked: add a `session_version` column checked in `verifySessionToken`
+- [ ] Comic Vine requests have no timeout: pass `AbortSignal.timeout(...)` to `fetch` in `requestComicVine`
+- [ ] Comic Vine fan-out and rate limits: `searchComics` fires up to 12 parallel requests; cache in-flight promises and throttle
+- [ ] In-memory caches never evict: cap their size or add a TTL sweep (`server/services/comicVineService.js`)
+- [ ] Demo users with fixed password hashes are seeded into every environment: move the seed to a dev-only file (`server/db/schema.sql`)
+- [ ] `addItems` can fail on duplicate ids in one statement: dedupe in `addReadingListVolume` as well
+
+### Cleanup
+
+- [ ] Dead code in `userModel.js`: remove `findAll`, `findAllUsers` and `findUserById`
+- [ ] Duplicated client logic: reuse `saveIssueStatus` in `ReadingListPage`, keep one `getIssueTitle`, and stop re-exporting `readJson` from `useReadingList.js`
+- [ ] `RecentActivity` shows hard-coded sample data: hide it until the activity table exists
+- [ ] `.DS_Store` files are committed: remove them and add `.DS_Store` to `.gitignore`
+- [ ] Reading-list routes, `updateStatus` and the auth cookie path have no tests: add them, and mention `npm test` in the server setup

@@ -98,7 +98,7 @@ export function requireAuth(req, res, next) {
   return next();
 }
 
-function createSessionToken(userId) {
+export function createSessionToken(userId) {
   const payload = Buffer.from(JSON.stringify({
     userId: String(userId),
     expiresAt: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,

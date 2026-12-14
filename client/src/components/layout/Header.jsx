@@ -1,29 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import Wordmark from './Wordmark'
+import { useCurrentUser } from '../../context/currentUser'
 
 function Header() {
   const navigate = useNavigate()
-  const [user, setUser] = useState(null)
-  const [profileInitial, setProfileInitial] = useState('J')
+  const { user, signOut: endSession } = useCurrentUser()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-
-  useEffect(() => {
-    fetch('/api/v1/auth/me', { credentials: 'include' })
-      .then((response) => response.ok ? response.json() : null)
-      .then((user) => {
-        setUser(user)
-        const firstName = user?.name?.trim().split(/\s+/)[0]
-        if (firstName) setProfileInitial(firstName[0].toUpperCase())
-      })
-      .catch(() => {})
-  }, [])
+  const profileInitial = user?.name?.trim()[0]?.toUpperCase() || '?'
 
   async function signOut() {
-    await fetch('/api/v1/auth/logout', {
-      method: 'POST',
-      credentials: 'include',
-    })
+    await endSession()
     navigate('/login', { replace: true })
   }
 
@@ -31,10 +18,9 @@ function Header() {
     <header className="flex min-h-16 flex-wrap items-center gap-3 border-b-2 border-cyan px-5 py-3 md:gap-6 md:px-8">
       <Wordmark />
       <input className="order-3 h-10 min-w-[120px] basis-full rounded-full border border-line bg-surface px-4 text-ink outline-offset-2 focus:outline-2 focus:outline-link md:order-none md:min-w-0 md:flex-1 md:basis-auto" aria-label="Search" placeholder="Search series, creators, characters" />
-      <nav className="ml-auto flex gap-3 whitespace-nowrap text-[13px] md:gap-6 md:text-base">
+      <nav className="ml-auto flex gap-3 whitespace-nowrap text-[13px] font-bold md:gap-6 md:text-base">
         <NavLink className={({ isActive }) => isActive ? 'underline decoration-brand decoration-[3px] underline-offset-8' : 'no-underline'} to="/browse">Browse</NavLink>
         <NavLink className={({ isActive }) => isActive ? 'underline decoration-brand decoration-[3px] underline-offset-8' : 'no-underline'} to="/lists">Lists</NavLink>
-        <NavLink className={({ isActive }) => isActive ? 'underline decoration-brand decoration-[3px] underline-offset-8' : 'no-underline'} to="/reading-orders">Reading orders</NavLink>
       </nav>
       <div className="relative">
         <button

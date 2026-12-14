@@ -60,28 +60,23 @@ npm run lint
 - Sign up and log in with a session cookie
 - Browse and search series through Comic Vine, plus a page for each series
 - A reading list per issue (want to read, reading, finished), including adding a whole series at once
+- A page for each issue, and status buttons on every issue of a series page
+- Removing issues from your list
+- A profile page where you can change your name and email
 - A home page that pulls from your list: shelves, currently reading and up next
 
 ## Roadmap
 
 Items marked ★ are core Goodreads features.
 
-### 1. Fix first (things already in the app)
-
-- [ ] **Placeholder pages:** `/reading-orders`, `/profile`, `/calendar` and the `/shelves/*` links all show the placeholder page.
-- [ ] **Header fetches the account separately:** `Header.jsx` calls `/auth/me` on its own, so every page asks twice. Move the user into one shared React context.
-- [ ] **Any logged-in user can list every account:** `GET /api/v1/users` returns all users. Lock it down before anything goes public.
-- [ ] **No page for a single issue:** issues can only be added from the series page.
-- [ ] **Removing from the list:** the `DELETE` endpoint exists, but there's no button for it.
-
-### 2. Ratings & reviews ★
+### 1. Ratings & reviews ★
 
 - [ ] 1–5 star rating per issue and per series, with separate Story and Art scores
 - [ ] Written reviews with a spoiler toggle
 - [ ] Average rating and rating count on series and issue pages
 - [ ] New table: `reviews` (user, comic or series, rating(s), text, timestamps)
 
-### 3. Shelves
+### 2. Shelves
 
 - [ ] Custom shelves you name yourself, like "Spider-Verse" or "Favorites" (Pull list and Dropped can come back as real shelves)
 - [ ] Mark a whole series read or unread in one click
@@ -89,14 +84,14 @@ Items marked ★ are core Goodreads features.
 - [ ] Sorting and filtering on the list page: by date added, rating, publisher or year
 - [ ] New tables: `shelves` and `shelf_items`
 
-### 4. Reading progress & stats
+### 3. Reading progress & stats
 
 - [ ] **2026 Challenge:** a goal you set yourself, counted from `finished_at`
 - [ ] **Activity history:** a real `activity` table so Recent Activity stops being sample data and keeps more than the latest change
 - [ ] **Year in Comics:** issues read, top publishers, creators and characters, pages read
 - [ ] Up Next using Comic Vine's issue numbers, not issue titles
 
-### 5. Comic-specific features
+### 4. Comic-specific features
 
 - [ ] **Reading orders:** curated or user-made orders for events, like the issues of *Secret Wars* in sequence across series
 - [ ] **New This Wednesday and release calendar:** Comic Vine's `store_date` and `cover_date`, filtered to series you follow
@@ -105,7 +100,7 @@ Items marked ★ are core Goodreads features.
 - [ ] **Formats:** single issue versus TPB or omnibus, with "finished the TPB" marking issues #1–6 as read
 - [ ] Variant covers
 
-### 6. Social ★
+### 5. Social ★
 
 - [ ] Public profile pages with shelves, reviews and stats, plus privacy settings (today's auth check blocks viewing anyone else's data)
 - [ ] Friends or follows, plus a feed of what they're reading and rating
@@ -113,14 +108,14 @@ Items marked ★ are core Goodreads features.
 - [ ] User-made public lists ("Best Batman stories")
 - [ ] New tables: `follows`, `review_comments`, `lists` and `list_items`
 
-### 7. Discovery
+### 6. Discovery
 
 - [ ] Recommendations: "readers who liked X also liked Y", from co-shelving and ratings
 - [ ] Popular and trending series on the site, using the save counts the server already tracks (`findSaveCounts`)
 - [ ] Browse by publisher, genre, era or creator
 - [ ] A search bar in the header that works on any page
 
-### 8. Account & infrastructure
+### 7. Account & infrastructure
 
 - [ ] Profile settings (name, avatar, bio), password change and reset, delete account
 - [ ] Import from Goodreads or League of Comic Geeks via CSV, and export
@@ -131,11 +126,41 @@ Items marked ★ are core Goodreads features.
 
 ### Suggested order
 
-1. Section 1 fixes and the local comic data cache
+1. The local comic data cache
 2. Ratings and reviews
-3. Issue page and the remove button
-4. Activity history and the challenge
-5. Custom shelves
-6. Comic features: release calendar, pull list, reading orders
-7. Social and public profiles
-8. Recommendations
+3. Activity history and the challenge
+4. Custom shelves
+5. Comic features: release calendar, pull list, reading orders
+6. Social and public profiles
+7. Recommendations
+
+## Suggested code improvements
+
+Ordered by priority. Tick items off as they land.
+
+### Bugs
+
+- [ ] `updateStatus` can update the wrong saved issue: drop the `id = $2` branch and match only on `comic_vine_comic_id` (`server/models/readingListModel.js`)
+- [ ] Missing request bodies cause a 500: use `req.body ?? {}` in `addReadingListItem`, `changeReadingListStatus` and `updateUser`
+- [ ] Database SSL is always on, which breaks the README's local Postgres: make it depend on an env var such as `PGSSL` (`server/config/database.js`)
+- [ ] Malformed cookies return 500 instead of 401: guard `decodeURIComponent` in `parseCookies` (`server/controller/authController.js`)
+- [ ] `GET /auth/me` returns 200 `null` after the account is deleted: return 401 instead
+
+### Security and robustness
+
+- [ ] Login reveals which emails exist through timing: run `bcrypt.compare` against a dummy hash when the user is not found
+- [ ] No rate limiting on login or register: add something like `express-rate-limit` on `/auth`
+- [ ] Sessions cannot be revoked: add a `session_version` column checked in `verifySessionToken`
+- [ ] Comic Vine requests have no timeout: pass `AbortSignal.timeout(...)` to `fetch` in `requestComicVine`
+- [ ] Comic Vine fan-out and rate limits: `searchComics` fires up to 12 parallel requests; cache in-flight promises and throttle
+- [ ] In-memory caches never evict: cap their size or add a TTL sweep (`server/services/comicVineService.js`)
+- [ ] Demo users with fixed password hashes are seeded into every environment: move the seed to a dev-only file (`server/db/schema.sql`)
+- [ ] `addItems` can fail on duplicate ids in one statement: dedupe in `addReadingListVolume` as well
+
+### Cleanup
+
+- [ ] Dead code in `userModel.js`: remove `findAll`, `findAllUsers` and `findUserById`
+- [ ] Duplicated client logic: reuse `saveIssueStatus` in `ReadingListPage`, keep one `getIssueTitle`, and stop re-exporting `readJson` from `useReadingList.js`
+- [ ] `RecentActivity` shows hard-coded sample data: hide it until the activity table exists
+- [ ] `.DS_Store` files are committed: remove them and add `.DS_Store` to `.gitignore`
+- [ ] Reading-list routes, `updateStatus` and the auth cookie path have no tests: add them, and mention `npm test` in the server setup

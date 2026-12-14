@@ -63,14 +63,22 @@ export async function addReadingListItem(req, res) {
     return res.status(400).json({ error: 'notes must be a string' });
   }
 
-  const item = await addItem(userId, {
-    comicVineComicId,
-    title: title?.trim(),
-    volumeId,
-    volumeTitle,
-    status,
-    notes,
-  });
+  let item;
+  try {
+    item = await addItem(userId, {
+      comicVineComicId,
+      title: title?.trim(),
+      volumeId,
+      volumeTitle,
+      status,
+      notes,
+    });
+  } catch (error) {
+    if (error?.code === '23505') {
+      return res.status(409).json({ error: 'This issue is already on your list' });
+    }
+    throw error;
+  }
 
   return res.status(201).json(item);
 }

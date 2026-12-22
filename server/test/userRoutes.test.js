@@ -56,3 +56,9 @@ for (const method of ['GET', 'PATCH', 'DELETE']) {
     assert.equal(response.status, 401);
   });
 }
+
+test('PATCH with no body is a 400, not a 500', async () => {
+  const response = await fetch(`${baseUrl}/1`, { method: 'PATCH', headers: asUser(1) });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'name or email is required' });
+});

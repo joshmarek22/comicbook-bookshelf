@@ -17,7 +17,6 @@ function Header() {
   return (
     <header className="flex min-h-16 flex-wrap items-center gap-3 border-b-2 border-cyan px-5 py-3 md:gap-6 md:px-8">
       <Wordmark />
-      <input className="order-3 h-10 min-w-[120px] basis-full rounded-full border border-line bg-surface px-4 text-ink outline-offset-2 focus:outline-2 focus:outline-link md:order-none md:min-w-0 md:flex-1 md:basis-auto" aria-label="Search" placeholder="Search series, creators, characters" />
       <nav className="ml-auto flex gap-3 whitespace-nowrap text-[13px] font-bold md:gap-6 md:text-base">
         <NavLink className={({ isActive }) => isActive ? 'underline decoration-brand decoration-[3px] underline-offset-8' : 'no-underline'} to="/browse">Browse</NavLink>
         <NavLink className={({ isActive }) => isActive ? 'underline decoration-brand decoration-[3px] underline-offset-8' : 'no-underline'} to="/lists">Lists</NavLink>

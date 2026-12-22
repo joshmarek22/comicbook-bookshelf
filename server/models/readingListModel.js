@@ -101,7 +101,7 @@ export async function addItems(userId, items) {
   return rows;
 }
 
-export async function updateStatus(userId, itemIdOrComicVineComicId, status) {
+export async function updateStatus(userId, comicVineComicId, status) {
   const { rows } = await pool.query(`
     UPDATE user_comic_items
     SET status = $3,
@@ -113,16 +113,9 @@ export async function updateStatus(userId, itemIdOrComicVineComicId, status) {
           WHEN $3 = 'finished' THEN COALESCE(finished_at, NOW())
           ELSE NULL
         END
-    WHERE id = (
-      SELECT id
-      FROM user_comic_items
-      WHERE user_id = $1
-        AND (id = $2 OR comic_vine_comic_id = $2)
-      ORDER BY (id = $2) DESC
-      LIMIT 1
-    )
+    WHERE user_id = $1 AND comic_vine_comic_id = $2
     RETURNING ${ITEM_COLUMNS}
-  `, [userId, itemIdOrComicVineComicId, status]);
+  `, [userId, comicVineComicId, status]);
 
   return rows[0] ?? null;
 }

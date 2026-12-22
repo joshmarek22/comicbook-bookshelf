@@ -32,24 +32,25 @@ export async function addReadingListItem(req, res) {
   const userId = getPositiveInteger(req.params.userId, res, 'User id');
   if (userId === null) return;
 
+  const body = req.body ?? {};
   const comicVineComicId = getPositiveInteger(
-    req.body.comicVineComicId,
+    body.comicVineComicId,
     res,
     'comicVineComicId',
   );
   if (comicVineComicId === null) return;
 
-  const { title, notes } = req.body;
-  const volumeId = req.body.volumeId === undefined
+  const { title, notes } = body;
+  const volumeId = body.volumeId === undefined
     ? undefined
-    : getPositiveInteger(req.body.volumeId, res, 'volumeId');
-  if (req.body.volumeId !== undefined && volumeId === null) return;
-  const volumeTitle = getOptionalVolumeTitle(req.body.volumeTitle, res);
+    : getPositiveInteger(body.volumeId, res, 'volumeId');
+  if (body.volumeId !== undefined && volumeId === null) return;
+  const volumeTitle = getOptionalVolumeTitle(body.volumeTitle, res);
   if (volumeTitle === null) return;
   if ((volumeId === undefined) !== (volumeTitle === undefined)) {
     return res.status(400).json({ error: 'volumeId and volumeTitle must be provided together' });
   }
-  const status = req.body.status === 'completed' ? 'finished' : (req.body.status ?? 'want_to_read');
+  const status = body.status === 'completed' ? 'finished' : (body.status ?? 'want_to_read');
 
   if (!STATUSES.has(status)) {
     return res.status(400).json({
@@ -139,7 +140,8 @@ export async function changeReadingListStatus(req, res) {
   );
   if (comicVineComicId === null) return;
 
-  const status = req.body.status === 'completed' ? 'finished' : req.body.status;
+  const { status: requestedStatus } = req.body ?? {};
+  const status = requestedStatus === 'completed' ? 'finished' : requestedStatus;
   if (!STATUSES.has(status)) {
     return res.status(400).json({
       error: 'status must be want_to_read, reading, finished, or completed',

@@ -1,4 +1,4 @@
-# PanelHaus
+# comicreads
 
 A Goodreads-style bookshelf for comic books. Search series through the Comic Vine API, save issues to your reading list, and track what you want to read, are reading, and have finished.
 
@@ -147,11 +147,11 @@ Ordered by priority. Tick items off as they land.
 
 ### Bugs
 
-- [ ] `updateStatus` can update the wrong saved issue: drop the `id = $2` branch and match only on `comic_vine_comic_id` (`server/models/readingListModel.js`)
-- [ ] Missing request bodies cause a 500: use `req.body ?? {}` in `addReadingListItem`, `changeReadingListStatus` and `updateUser`
+- [x] `updateStatus` can update the wrong saved issue: drop the `id = $2` branch and match only on `comic_vine_comic_id` (`server/models/readingListModel.js`)
+- [x] Missing request bodies cause a 500: use `req.body ?? {}` in `addReadingListItem`, `changeReadingListStatus` and `updateUser`
 - [x] Database SSL is always on, which breaks the README's local Postgres: make it depend on an env var such as `PGSSL` (`server/config/database.js`)
 - [x] Malformed cookies return 500 instead of 401: guard `decodeURIComponent` in `parseCookies` (`server/controller/authController.js`)
-- [ ] `GET /auth/me` returns 200 `null` after the account is deleted: return 401 instead
+- [x] `GET /auth/me` returns 200 `null` after the account is deleted: return 401 instead
 
 ### Security and robustness
 
@@ -170,4 +170,4 @@ Ordered by priority. Tick items off as they land.
 - [ ] Duplicated client logic: reuse `saveIssueStatus` in `ReadingListPage`, keep one `getIssueTitle`, and stop re-exporting `readJson` from `useReadingList.js`
 - [ ] `RecentActivity` shows hard-coded sample data: hide it until the activity table exists
 - [ ] `.DS_Store` files are committed: remove them and add `.DS_Store` to `.gitignore`
-- [ ] Reading-list routes, `updateStatus` and the auth cookie path have no tests: add them, and mention `npm test` in the server setup
+- [ ] Reading-list routes and the auth cookie path are only partly tested (missing bodies, malformed cookies, deleted accounts): cover successful requests plus expired and tampered cookies, and mention `npm test` in the server setup

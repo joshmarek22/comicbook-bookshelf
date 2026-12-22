@@ -73,6 +73,9 @@ export async function register(req, res) {
 
 export async function getCurrentUser(req, res) {
   const user = await findById(req.user.id);
+  // The account can be deleted while its session cookie is still valid.
+  if (!user) return res.status(401).json({ error: 'Authentication required' });
+
   return res.json(user);
 }
 

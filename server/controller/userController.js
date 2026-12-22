@@ -23,7 +23,7 @@ export async function updateUser(req, res) {
   const id = getUserId(req, res);
   if (id === null) return;
 
-  const { name, email } = req.body;
+  const { name, email } = req.body ?? {};
   if (name !== undefined && !isNonBlankString(name)) {
     return res.status(400).json({ error: 'name must be a non-empty string' });
   }

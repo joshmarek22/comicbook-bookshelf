@@ -2,6 +2,7 @@ import {
   getComicById,
   getVolumeById,
   getVolumeIssues,
+  getVolumeWritersByIds,
   searchComics,
   searchVolumes,
 } from '../services/comicVineService.js';
@@ -37,6 +38,16 @@ export async function listVolumes(req, res) {
 
   const volumes = await searchVolumes({ search, limit, offset });
   return res.json(volumes);
+}
+
+export async function listVolumeWriters(req, res) {
+  const volumeIds = getPositiveIntegerList(req.query.ids, 100);
+  if (!volumeIds) {
+    return res.status(400).json({ error: 'ids must be a comma-separated list of up to 100 positive integers' });
+  }
+
+  const results = await getVolumeWritersByIds(volumeIds);
+  return res.json({ results });
 }
 
 export async function getVolume(req, res) {
@@ -96,4 +107,18 @@ function getNumber(value, fallback, minimum, maximum) {
     throw error;
   }
   return number;
+}
+
+function getPositiveIntegerList(value, maximumCount) {
+  if (typeof value !== 'string' || value === '') return null;
+
+  const values = value.split(',');
+  if (
+    values.length > maximumCount
+    || values.some((item) => !/^[1-9]\d*$/.test(item) || !Number.isSafeInteger(Number(item)))
+  ) {
+    return null;
+  }
+
+  return [...new Set(values.map(Number))];
 }

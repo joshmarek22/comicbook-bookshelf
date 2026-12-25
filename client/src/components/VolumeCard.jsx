@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-function VolumeCard({ volume, detail }) {
+function VolumeCard({ volume, detail, authors }) {
   const subtitle = detail
     ?? (Number(volume.count_of_issues) > 0 ? `${volume.count_of_issues} issues` : '')
 
@@ -27,6 +27,11 @@ function VolumeCard({ volume, detail }) {
           {volume.start_year || 'Year unknown'}
           {subtitle && ` · ${subtitle}`}
         </p>
+        {authors?.length > 0 && (
+          <p className="mt-1 text-xs text-muted">
+            By {authors.join(', ')}
+          </p>
+        )}
       </Link>
     </article>
   )

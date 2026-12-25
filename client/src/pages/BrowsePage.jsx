@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Header from '../components/layout/Header'
 import VolumeCard from '../components/VolumeCard'
+import { fetchVolumeWriters } from '../utils/volumeApi'
 import {
   filterAdultVolumes,
   filterVolumesBySearch,
@@ -16,6 +17,8 @@ function BrowsePage() {
   const [sort, setSort] = useState('relevance')
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
+  const [writersByVolume, setWritersByVolume] = useState({})
+  const [writersError, setWritersError] = useState({ key: '', message: '' })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -60,6 +63,37 @@ function BrowsePage() {
       return sort === 'oldest' ? aYear - bYear : bYear - aYear
     })
   }, [volumes, query, sort])
+
+  const visibleVolumeIds = useMemo(() => (
+    [...new Set(visibleVolumes
+      .slice(0, visibleCount)
+      .map(({ id }) => Number(id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0))]
+      .sort((a, b) => a - b)
+  ), [visibleVolumes, visibleCount])
+  const visibleVolumeKey = visibleVolumeIds.join(',')
+
+  useEffect(() => {
+    if (status !== 'ready' || visibleVolumeIds.length === 0) return
+
+    const controller = new AbortController()
+
+    fetchVolumeWriters(visibleVolumeIds, controller.signal)
+      .then(({ results }) => {
+        if (controller.signal.aborted) return
+        setWritersByVolume(Object.fromEntries(
+          results.map(({ id, writers }) => [String(id), writers]),
+        ))
+        setWritersError({ key: '', message: '' })
+      })
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') {
+          setWritersError({ key: visibleVolumeKey, message: requestError.message })
+        }
+      })
+
+    return () => controller.abort()
+  }, [status, visibleVolumeIds, visibleVolumeKey])
 
   function submitSearch(event) {
     event.preventDefault()
@@ -118,9 +152,16 @@ function BrowsePage() {
         {status === 'ready' && visibleVolumes.length > 0 && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {visibleVolumes.slice(0, visibleCount).map((volume) => (
-              <VolumeCard key={volume.id} volume={volume} />
+              <VolumeCard
+                key={volume.id}
+                volume={volume}
+                authors={writersByVolume[String(volume.id)]}
+              />
             ))}
           </div>
+        )}
+        {status === 'ready' && writersError.key === visibleVolumeKey && writersError.message && (
+          <p className="mt-4" role="alert">{writersError.message}</p>
         )}
         {status === 'ready' && visibleCount < visibleVolumes.length && (
           <button

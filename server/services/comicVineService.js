@@ -2,6 +2,7 @@ import { requestComicVine } from '../config/externalApi.js';
 
 const volumeSearchCache = new Map();
 const volumeIssueCache = new Map();
+const volumeWriterCache = new Map();
 const issueNumberOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 export async function searchComics({ search, limit, offset }) {
@@ -43,6 +44,37 @@ export async function searchVolumes({ search, limit, offset }) {
 export async function getVolumeById(id) {
   const payload = await requestComicVine(`volume/4050-${id}`);
   return payload.results ?? null;
+}
+
+export async function getVolumeWritersByIds(volumeIds) {
+  const results = [];
+
+  for (let offset = 0; offset < volumeIds.length; offset += 4) {
+    const batch = await Promise.all(
+      volumeIds.slice(offset, offset + 4).map(async (id) => ({
+        id,
+        writers: await getVolumeWriters(id),
+      })),
+    );
+    results.push(...batch);
+  }
+
+  return results;
+}
+
+async function getVolumeWriters(volumeId) {
+  const cached = volumeWriterCache.get(volumeId);
+  if (cached && Date.now() - cached.loadedAt < 300000) return cached.writers;
+
+  const volume = await getVolumeById(volumeId);
+  const firstIssueId = Number(volume?.first_issue?.id);
+  const issue = Number.isSafeInteger(firstIssueId) && firstIssueId > 0
+    ? await getComicById(firstIssueId)
+    : null;
+  const writers = getWriterNames(issue?.person_credits);
+
+  volumeWriterCache.set(volumeId, { writers, loadedAt: Date.now() });
+  return writers;
 }
 
 export async function getVolumeIssues({ volumeId, limit, offset }) {
@@ -105,6 +137,7 @@ async function getVolumes(query) {
     query,
     resources: 'volume',
     limit: 100,
+    field_list: 'id,name,start_year,count_of_issues,image',
   });
   const volumes = payload.results ?? [];
   volumeSearchCache.set(query, { volumes, loadedAt: Date.now() });
@@ -114,4 +147,19 @@ async function getVolumes(query) {
 export async function getComicById(id) {
   const payload = await requestComicVine(`issue/4000-${id}`);
   return payload.results ?? null;
+}
+
+function getWriterNames(personCredits) {
+  if (!Array.isArray(personCredits)) return [];
+
+  return [...new Set(personCredits
+    .filter((credit) => (
+      credit
+      && typeof credit === 'object'
+      && typeof credit.name === 'string'
+      && typeof credit.role === 'string'
+      && /\bwriter\b/i.test(credit.role)
+    ))
+    .map(({ name }) => name.trim())
+    .filter(Boolean))];
 }

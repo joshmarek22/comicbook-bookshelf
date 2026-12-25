@@ -65,6 +65,7 @@ npm run lint
 
 - Sign up and log in with a session cookie
 - Browse and search series through Comic Vine, plus a page for each series
+- Writer credits beneath series cards on the Browse page
 - A reading list per issue (want to read, reading, finished), including adding a whole series at once
 - A page for each issue, and status buttons on every issue of a series page
 - Removing issues from your list

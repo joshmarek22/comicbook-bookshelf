@@ -12,6 +12,7 @@ import { getIssueTitle } from '../utils/issue'
 import { indexByIssueId, saveIssueStatus } from '../utils/readingListApi'
 import { formatAverage } from '../utils/review'
 import { fetchRatingSummaries } from '../utils/reviewApi'
+import { fetchVolumeWriters } from '../utils/volumeApi'
 
 const ISSUE_PAGE_SIZE = 24
 
@@ -31,7 +32,31 @@ function VolumePage() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [issueRatings, setIssueRatings] = useState({})
+  const [writerData, setWriterData] = useState({ volumeId: null, names: [], error: '' })
   const reviews = useReviews('volume', volumeId, { title: volume?.name || undefined })
+
+  useEffect(() => {
+    if (!volume || String(volume.id) !== volumeId) return undefined
+
+    const controller = new AbortController()
+    fetchVolumeWriters([Number(volume.id)], controller.signal)
+      .then(({ results }) => {
+        if (controller.signal.aborted) return
+        const writers = results.find(({ id }) => id === Number(volume.id))?.writers ?? []
+        setWriterData({ volumeId: String(volume.id), names: writers, error: '' })
+      })
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') {
+          setWriterData({
+            volumeId: String(volume.id),
+            names: [],
+            error: requestError.message,
+          })
+        }
+      })
+
+    return () => controller.abort()
+  }, [volume, volumeId])
 
   // Average ratings for the issues shown, fetched again as more load.
   const issueIdsKey = issues.map((issue) => issue.id).join(',')
@@ -166,6 +191,7 @@ function VolumePage() {
 
   const issueTitle = (issue) => getIssueTitle(issue, volume?.name)
   const savedCount = issues.filter((issue) => savedItems.has(String(issue.id))).length
+  const currentWriterData = writerData.volumeId === String(volume?.id) ? writerData : null
 
   return (
     <>
@@ -194,6 +220,16 @@ function VolumePage() {
                 <p className="mb-3 text-sm text-muted">
                   {volume.start_year || 'Year unknown'} · {total} issues
                 </p>
+                {currentWriterData?.names.length > 0 && (
+                  <p className="mb-3 text-sm text-muted">
+                    By {currentWriterData.names.join(', ')}
+                  </p>
+                )}
+                {currentWriterData?.error && (
+                  <p className="mb-3 text-sm text-muted" role="alert">
+                    {currentWriterData.error}
+                  </p>
+                )}
                 <div className="mb-6">
                   <RatingSummary summary={reviews.summary} />
                 </div>
